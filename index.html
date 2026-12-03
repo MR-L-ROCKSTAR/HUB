@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MR-L-ROCKSTAR | Learning Hub</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    h1 { font-size: 2rem; margin-bottom: 0.4rem; }
+    header p { color: var(--muted); }
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    input {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      flex: 1;
+      min-width: 180px;
+    }
+    input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      border: none;
+      padding: 0.65rem 1.1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    button:hover { background: var(--accent-hover); color: #fff; }
+    h2 {
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 2rem 0 1rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .card h3 { font-size: 1.15rem; margin-bottom: 0.4rem; word-break: break-word; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem; }
+    .links { display: flex; gap: 0.6rem; margin-top: auto; }
+    .btn-link {
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.45rem 0.8rem;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #0f172a;
+    }
+    .btn-link.secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-link:hover { opacity: 0.9; }
+    .delete-btn {
+      background: transparent;
+      color: #f87171;
+      border: 1px solid #7f1d1d;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.8rem;
+    }
+    .delete-btn:hover { background: #7f1d1d; color: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚀 Interactive Learning Hub</h1>
+    <p>All published projects & tools by MR-L-ROCKSTAR</p>
+  </header>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Filter projects..." />
+  </div>
+
+  <h2>GitHub Repositories</h2>
+  <div class="grid" id="repo-grid">Loading repositories...</div>
+
+  <h2>My Custom Links (Saved in Browser)</h2>
+  <form class="controls" id="add-form">
+    <input type="text" id="custom-title" placeholder="Title (e.g. Quizlet)" required />
+    <input type="url" id="custom-url" placeholder="https://..." required />
+    <button type="submit">+ Add Link</button>
+  </form>
+  <div class="grid" id="custom-grid"></div>
+
+  <script>
+    const USERNAME = 'MR-L-ROCKSTAR';
+    const repoGrid = document.getElementById('repo-grid');
+    const customGrid = document.getElementById('custom-grid');
+    const searchInput = document.getElementById('search');
+    let allRepos = [];
+
+    // Fetch public GitHub repositories automatically
+    async function loadRepos() {
+      try {
+        const res = await fetch(`https://api.github.com/users/${USERNAME}/repos?sort=updated&per_page=100`);
+        const data = await res.json();
+        allRepos = data.filter(r => r.name.toLowerCase() !== `${USERNAME.toLowerCase()}.github.io`);
+        renderRepos(allRepos);
+      } catch (err) {
+        repoGrid.innerHTML = '<p>Could not load repositories.</p>';
+      }
+    }
+
+    function renderRepos(repos) {
+      if (!repos.length) {
+        repoGrid.innerHTML = '<p style="color:var(--muted)">No matching repositories found.</p>';
+        return;
+      }
+      repoGrid.innerHTML = repos.map(repo => {
+        const pageUrl = repo.homepage || `https://${USERNAME.toLowerCase()}.github.io/${repo.name}/`;
+        return `
+          <div class="card">
+            <div>
+              <h3>${repo.name}</h3>
+              <p>${repo.description || 'Interactive web project'}</p>
+            </div>
+            <div class="links">
+              <a class="btn-link" href="${pageUrl}" target="_blank" rel="noopener">Open App ↗</a>
+              <a class="btn-link secondary" href="${repo.html_url}" target="_blank" rel="noopener">Code</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Search filter
+    searchInput.addEventListener('input', (e) => {
+      const term = e.target.value.toLowerCase();
+      const filtered = allRepos.filter(r =>
+        r.name.toLowerCase().includes(term) ||
+        (r.description && r.description.toLowerCase().includes(term))
+      );
+      renderRepos(filtered);
+    });
+
+    // Local custom links
+    function getCustomLinks() {
+      return JSON.parse(localStorage.getItem('hub_custom_links') || '[]');
+    }
+
+    function renderCustomLinks() {
+      const links = getCustomLinks();
+      customGrid.innerHTML = links.map((item, idx) => `
+        <div class="card">
+          <h3>${item.title}</h3>
+          <div class="links">
+            <a class="btn-link" href="${item.url}" target="_blank" rel="noopener">Visit ↗</a>
+            <button class="delete-btn" onclick="deleteLink(${idx})">Remove</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('custom-title').value.trim();
+      const url = document.getElementById('custom-url').value.trim();
+      const links = getCustomLinks();
+      links.push({ title, url });
+      localStorage.setItem('hub_custom_links', JSON.stringify(links));
+      e.target.reset();
+      renderCustomLinks();
+    });
+
+    window.deleteLink = (idx) => {
+      const links = getCustomLinks();
+      links.splice(idx, 1);
+      localStorage.setItem('hub_custom_links', JSON.stringify(links));
+      renderCustomLinks();
+    };
+
+    loadRepos();
+    renderCustomLinks();
+  </script>
+</body>
+</html>
