@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MR-L-ROCKSTAR | Learning Hub</title>
+  <title>MR-L-ROCKSTAR | Lern- & Projekt-Hub</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -111,22 +111,22 @@
 </head>
 <body>
   <header>
-    <h1>🚀 Interactive Learning Hub</h1>
-    <p>All published projects & tools by MR-L-ROCKSTAR</p>
+    <h1>🚀 Lern- &amp; Projekt-Hub</h1>
+    <p>Veröffentlichte Web-Tools &amp; Lernseiten von MR-L-ROCKSTAR</p>
   </header>
 
   <div class="controls">
-    <input type="text" id="search" placeholder="Filter projects..." />
+    <input type="text" id="search" placeholder="Projekte filtern..." />
   </div>
 
-  <h2>GitHub Repositories</h2>
-  <div class="grid" id="repo-grid">Loading repositories...</div>
+  <h2>Projekte &amp; Lernapps</h2>
+  <div class="grid" id="repo-grid">Lade Projekte...</div>
 
-  <h2>My Custom Links (Saved in Browser)</h2>
+  <h2>Eigene Links (im Browser gespeichert)</h2>
   <form class="controls" id="add-form">
-    <input type="text" id="custom-title" placeholder="Title (e.g. Quizlet)" required />
+    <input type="text" id="custom-title" placeholder="Titel (z. B. Quizlet)" required />
     <input type="url" id="custom-url" placeholder="https://..." required />
-    <button type="submit">+ Add Link</button>
+    <button type="submit">+ Link hinzufügen</button>
   </form>
   <div class="grid" id="custom-grid"></div>
 
@@ -135,53 +135,105 @@
     const repoGrid = document.getElementById('repo-grid');
     const customGrid = document.getElementById('custom-grid');
     const searchInput = document.getElementById('search');
-    let allRepos = [];
 
-    // Fetch public GitHub repositories automatically
+    // Feste Konfiguration für benannte Repos
+    const CUSTOM_REPOS = {
+      'sq2-evaluation': {
+        title: 'Projekt Evaluation',
+        description: 'Evaluationstool für Projektarbeit'
+      },
+      'ct_6_unit2': {
+        title: 'Klassenarbeitstrainer Klasse 6',
+        description: 'Interaktiver Klassenarbeitstrainer'
+      },
+      'colon': {
+        title: 'Spanisch EF Klausurvorbereitung',
+        description: 'Interaktiver Klausurtrainer'
+      },
+      'dbspanisch26': {
+        title: 'DB Spanisch 26',
+        description: 'Informationsportal'
+      },
+      'grancon': {
+        title: 'Konjugationstrainer',
+        description: 'Interaktives Trainieren von Konjugationen'
+      },
+      'irrvertra': {
+        title: 'Irregular Verbs Trainer',
+        description: "It's a trainer for irregular verbs"
+      }
+    };
+
+    const HIDDEN_REPOS = ['hub', `${USERNAME.toLowerCase()}.github.io`];
+    let allItems = [];
+
+    function formatFallbackName(name) {
+      return name
+        .replace(/[-_]+/g, ' ')
+        .replace(/\w/g, c => c.toUpperCase());
+    }
+
     async function loadRepos() {
       try {
         const res = await fetch(`https://api.github.com/users/${USERNAME}/repos?sort=updated&per_page=100`);
+        if (!res.ok) throw new Error('API request failed');
         const data = await res.json();
-        allRepos = data.filter(r => r.name.toLowerCase() !== `${USERNAME.toLowerCase()}.github.io`);
-        renderRepos(allRepos);
+
+        allItems = data
+          .filter(repo => !HIDDEN_REPOS.includes(repo.name.toLowerCase()))
+          .map(repo => {
+            const key = repo.name.toLowerCase();
+            const override = CUSTOM_REPOS[key];
+            const title = override ? override.title : formatFallbackName(repo.name);
+            const description = override
+              ? override.description
+              : (repo.description || 'Interaktives Web-Projekt');
+            const pageUrl = repo.homepage || `https://${USERNAME.toLowerCase()}.github.io/${repo.name}/`;
+
+            return {
+              repoName: repo.name,
+              title,
+              description,
+              pageUrl,
+              htmlUrl: repo.html_url
+            };
+          });
+
+        renderItems(allItems);
       } catch (err) {
-        repoGrid.innerHTML = '<p>Could not load repositories.</p>';
+        repoGrid.innerHTML = '<p style="color:var(--muted)">Projekte konnten nicht geladen werden.</p>';
       }
     }
 
-    function renderRepos(repos) {
-      if (!repos.length) {
-        repoGrid.innerHTML = '<p style="color:var(--muted)">No matching repositories found.</p>';
+    function renderItems(items) {
+      if (!items.length) {
+        repoGrid.innerHTML = '<p style="color:var(--muted)">Keine passenden Projekte gefunden.</p>';
         return;
       }
-      repoGrid.innerHTML = repos.map(repo => {
-        const pageUrl = repo.homepage || `https://${USERNAME.toLowerCase()}.github.io/${repo.name}/`;
-        return `
-          <div class="card">
-            <div>
-              <h3>${repo.name}</h3>
-              <p>${repo.description || 'Interactive web project'}</p>
-            </div>
-            <div class="links">
-              <a class="btn-link" href="${pageUrl}" target="_blank" rel="noopener">Open App ↗</a>
-              <a class="btn-link secondary" href="${repo.html_url}" target="_blank" rel="noopener">Code</a>
-            </div>
+      repoGrid.innerHTML = items.map(item => `
+        <div class="card">
+          <div>
+            <h3>${item.title}</h3>
+            <p>${item.description}</p>
           </div>
-        `;
-      }).join('');
+          <div class="links">
+            <a class="btn-link" href="${item.pageUrl}" target="_blank" rel="noopener">App öffnen ↗</a>
+            <a class="btn-link secondary" href="${item.htmlUrl}" target="_blank" rel="noopener">Code</a>
+          </div>
+        </div>
+      `).join('');
     }
 
-    // Search filter
     searchInput.addEventListener('input', (e) => {
-      const term = e.target.value.toLowerCase();
-      const filtered = allRepos.filter(r =>
-        r.name.toLowerCase().includes(term) ||
-        (r.description && r.description.toLowerCase().includes(term))
+      const term = e.target.value.toLowerCase().trim();
+      const filtered = allItems.filter(item =>
+        item.title.toLowerCase().includes(term) ||
+        item.description.toLowerCase().includes(term) ||
+        item.repoName.toLowerCase().includes(term)
       );
-      renderRepos(filtered);
+      renderItems(filtered);
     });
 
-    // Local custom links
     function getCustomLinks() {
       return JSON.parse(localStorage.getItem('hub_custom_links') || '[]');
     }
@@ -192,8 +244,8 @@
         <div class="card">
           <h3>${item.title}</h3>
           <div class="links">
-            <a class="btn-link" href="${item.url}" target="_blank" rel="noopener">Visit ↗</a>
-            <button class="delete-btn" onclick="deleteLink(${idx})">Remove</button>
+            <a class="btn-link" href="${item.url}" target="_blank" rel="noopener">Öffnen ↗</a>
+            <button class="delete-btn" onclick="deleteLink(${idx})">Entfernen</button>
           </div>
         </div>
       `).join('');
